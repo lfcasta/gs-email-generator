@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GS Email Name Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; color: #1a1a1a; display: flex; justify-content: center; padding: 40px 16px; }
+  .container { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 32px; max-width: 620px; width: 100%; }
+  h1 { font-size: 1.25rem; margin-bottom: 24px; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+  select, input[type="text"], input[type="date"] { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: .95rem; outline: none; transition: border .2s; }
+  select:focus, input[type="text"]:focus, input[type="date"]:focus { border-color: #4a90d9; }
+  .field { margin-bottom: 20px; }
+  .quarter-badge { display: inline-block; margin-top: 6px; padding: 4px 12px; background: #e8f0fe; color: #1a73e8; border-radius: 20px; font-size: .85rem; font-weight: 600; }
+  .checkboxes { display: flex; gap: 20px; }
+  .checkboxes label { font-weight: 400; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .checkboxes input { width: 18px; height: 18px; accent-color: #4a90d9; }
+  button.generate { width: 100%; padding: 12px; background: #4a90d9; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  button.generate:hover { background: #3a7bc8; }
+  .results { margin-top: 24px; }
+  .results h2 { font-size: 1rem; margin-bottom: 12px; }
+  .result-row { display: flex; align-items: center; gap: 8px; background: #f0f4f8; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-family: "SF Mono", "Consolas", monospace; font-size: .85rem; word-break: break-all; }
+  .result-row span { flex: 1; }
+  .result-row button { flex-shrink: 0; padding: 6px 14px; background: #4a90d9; color: #fff; border: none; border-radius: 6px; font-size: .8rem; cursor: pointer; transition: background .2s; }
+  .result-row button:hover { background: #3a7bc8; }
+  .result-row button.copied { background: #34a853; }
+  .error { color: #d93025; font-size: .85rem; margin-top: -12px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📧 GS Email Name Generator</h1>
+
+  <div class="field">
+    <label for="sendDate">Send date</label>
+    <input type="date" id="sendDate">
+    <div id="quarterBadge" class="quarter-badge" hidden></div>
+  </div>
+
+  <div class="field">
+    <label>Region</label>
+    <div class="checkboxes">
+      <label><input type="checkbox" value="BR"> BR</label>
+      <label><input type="checkbox" value="MX"> MX</label>
+      <label><input type="checkbox" value="ROL"> ROL</label>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="subject">Subject</label>
+    <input type="text" id="subject" placeholder="e.g. BO last month Ads adoption">
+  </div>
+
+  <div id="errorMsg" class="error" hidden></div>
+
+  <button class="generate" onclick="generate()">Generate</button>
+
+  <div id="results" class="results" hidden>
+    <h2>Generated filenames</h2>
+    <div id="resultList"></div>
+  </div>
+</div>
+
+<script>
+  const dateInput = document.getElementById('sendDate');
+  const badge = document.getElementById('quarterBadge');
+  dateInput.valueAsDate = new Date();
+  updateBadge();
+
+  dateInput.addEventListener('change', updateBadge);
+
+  function getQuarter(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const y = String(d.getFullYear()).slice(-2);
+    const q = Math.ceil((d.getMonth() + 1) / 3);
+    return `${y}Q${q}`;
+  }
+
+  function updateBadge() {
+    if (dateInput.value) {
+      badge.textContent = '→ ' + getQuarter(dateInput.value);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  const langMap = { BR: 'PT', MX: 'ES', ROL: 'ES' };
+
+  function generate() {
+    const sendDate = dateInput.value;
+    const regions = [...document.querySelectorAll('.checkboxes input:checked')].map(cb => cb.value);
+    const subject = document.getElementById('subject').value.trim();
+    const errEl = document.getElementById('errorMsg');
+    const resultsEl = document.getElementById('results');
+    const listEl = document.getElementById('resultList');
+
+    errEl.hidden = true;
+    resultsEl.hidden = true;
+    listEl.innerHTML = '';
+
+    const errors = [];
+    if (!sendDate) errors.push('a send date');
+    if (!regions.length) errors.push('at least one region');
+    if (!subject) errors.push('a subject');
+
+    if (errors.length) {
+      errEl.textContent = 'Please provide ' + errors.join(', ') + '.';
+      errEl.hidden = false;
+      return;
+    }
+
+    const quarter = getQuarter(sendDate);
+
+    regions.forEach(r => {
+      const name = `${quarter}-${r}-${langMap[r]}-AGS-All-${subject}.csv`;
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.innerHTML = `<span>${name}</span><button onclick="copyName(this, '${name.replace(/'/g, "\\'")}')">Copy</button>`;
+      listEl.appendChild(row);
+    });
+
+    resultsEl.hidden = false;
+  }
+
+  function copyName(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  }
+</script>
+</body>
+</html>
