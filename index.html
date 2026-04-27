@@ -92,7 +92,7 @@
   function generate() {
     const sendDate = dateInput.value;
     const regions = [...document.querySelectorAll('.checkboxes input:checked')].map(cb => cb.value);
-    const subject = document.getElementById('subject').value.trim();
+    const subject = document.getElementById('subject').value.trim().replace(/\s+/g, '_');
     const errEl = document.getElementById('errorMsg');
     const resultsEl = document.getElementById('results');
     const listEl = document.getElementById('resultList');
@@ -115,7 +115,7 @@
     const quarter = getQuarter(sendDate);
 
     regions.forEach(r => {
-      const name = `${quarter}-${r}-${langMap[r]}-AGS-All-${subject}.csv`;
+      const name = `${quarter}-${r}-${langMap[r]}-AGS-All-${subject}`;
       const row = document.createElement('div');
       row.className = 'result-row';
       row.innerHTML = `<span>${name}</span><button onclick="copyName(this, '${name.replace(/'/g, "\\'")}')">Copy</button>`;
